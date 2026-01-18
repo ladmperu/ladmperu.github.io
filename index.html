@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparador de Lotes CSV - Vista Comparativa Avanzada</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #4CAF50, #2196F3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 25px;
+            font-style: italic;
+        }
+
+        .upload-section,
+        .search-section,
+        .filter-section,
+        .group-section {
+            margin-bottom: 20px;
+            padding: 18px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: linear-gradient(145deg, #f9f9f9, #ffffff);
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+        }
+
+        input[type="file"],
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        input[type="file"]:focus,
+        input[type="text"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #4CAF50;
+            box-shadow: 0 0 5px rgba(76, 175, 80, 0.3);
+        }
+
+        button {
+            background: linear-gradient(145deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            margin-right: 8px;
+            margin-bottom: 8px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        button.sort-btn {
+            background: linear-gradient(145deg, #2196F3, #1976D2);
+        }
+
+        button.filter-btn {
+            background: linear-gradient(145deg, #FF9800, #F57C00);
+            font-size: 13px;
+            padding: 10px 15px;
+        }
+
+        button.group-btn {
+            background: linear-gradient(145deg, #9C27B0, #7B1FA2);
+        }
+
+        button.export-btn {
+            background: linear-gradient(145deg, #607D8B, #455A64);
+        }
+
+        button.clear-btn {
+            background: linear-gradient(145deg, #f44336, #d32f2f);
+        }
+
+        .file-group {
+            margin-bottom: 18px;
+            padding-bottom: 18px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .results-container {
+            display: flex;
+            gap: 25px;
+            margin-top: 25px;
+        }
+
+        .table-section {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .table-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        th,
+        td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+            word-wrap: break-word;
+        }
+
+        th {
+            background: linear-gradient(145deg, #f8f9fa, #e9ecef);
+            font-weight: 600;
+            font-size: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            user-select: none;
+        }
+
+        th:hover {
+            background: linear-gradient(145deg, #e9ecef, #dee2e6);
+        }
+
+        td {
+            font-size: 12px;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        tr:hover {
+            background-color: #e3f2fd;
+            transition: background-color 0.2s ease;
+        }
+
+        .message {
+            padding: 12px;
+            margin: 12px 0;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+
+        .error {
+            background: linear-gradient(145deg, #ffebee, #ffcdd2);
+            color: #c62828;
+            border-left: 4px solid #f44336;
+        }
+
+        .success {
+            background: linear-gradient(145deg, #e8f5e9, #c8e6c9);
+            color: #2e7d32;
+            border-left: 4px solid #4CAF50;
+        }
+
+        .totals-row td {
+            background-color: #f8f9fa !important;
+            font-weight: 800 !important;
+            color: #333 !important;
+            border-top: 2px solid #ddd !important;
+            padding: 12px 8px !important;
+            font-size: 14px !important;
+        }
+
+        .totals-row td.sum-cell {
+            background-color: #fff3e0 !important;
+            color: #d84315 !important;
+            border: 1px solid #ff9800 !important;
+            box-shadow: inset 0 0 5px rgba(255, 152, 0, 0.2);
+            position: relative;
+        }
+
+        .totals-row td.sum-cell::before {
+            content: 'Σ ';
+            font-size: 10px;
+            opacity: 0.7;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 30px;
+            color: #666;
+            font-style: italic;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            max-height: 350px;
+            overflow-y: auto;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: white;
+        }
+
+        /* Sticky Headers */
+        thead th {
+            position: sticky;
+            top: 0;
+            background-color: #f8f9fa;
+            z-index: 10;
+            box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Totals Footer */
+        tfoot {
+            position: sticky;
+            bottom: 0;
+            background-color: #ffe0b2;
+            font-weight: bold;
+            z-index: 10;
+            box-shadow: 0 -2px 2px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        tfoot td {
+            padding: 10px;
+            text-align: left;
+            border-top: 2px solid #ff9800;
+        }
+
+        .table-section {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .instructions {
+            background: linear-gradient(145deg, #e3f2fd, #bbdefb);
+            border-left: 5px solid #2196F3;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-radius: 8px;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+        }
+
+        .tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            background: linear-gradient(145deg, #f0f0f0, #e0e0e0);
+            border: 1px solid #ddd;
+            border-bottom: none;
+            margin-right: 5px;
+            border-radius: 8px 8px 0 0;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: linear-gradient(145deg, #ffffff, #f8f9fa);
+            border-bottom: 3px solid white;
+            font-weight: 600;
+            color: #2196F3;
+        }
+
+        .tab:hover:not(.active) {
+            background: linear-gradient(145deg, #e8e8e8, #d8d8d8);
+        }
+
+        .tab-content {
+            display: none;
+            border: 2px solid #ddd;
+            padding: 25px;
+            border-radius: 0 8px 8px 8px;
+            background: white;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .highlight {
+            background: linear-gradient(145deg, #fff3e0, #ffe0b2) !important;
+            font-weight: 600;
+            color: #e65100;
+        }
+
+        .table-title {
+            font-weight: 700;
+            margin: 20px 0 15px 0;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            color: white;
+            font-size: 16px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .table-title.grafico {
+            background: linear-gradient(145deg, #4CAF50, #388E3C);
+        }
+
+        .table-title.construccion {
+            background: linear-gradient(145deg, #2196F3, #1565C0);
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            margin-left: 12px;
+            vertical-align: middle;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .status-loaded {
+            background: linear-gradient(145deg, #4CAF50, #388E3C);
+        }
+
+        .status-not-loaded {
+            background: linear-gradient(145deg, #f44336, #d32f2f);
+        }
+
+        .controls-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .control-group {
+            background: linear-gradient(145deg, #f8f9fa, #ffffff);
+            padding: 18px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+
+        .control-group h4 {
+            margin-top: 0;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+            padding-bottom: 8px;
+        }
+
+        .sort-controls,
+        .group-controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .filter-controls {
+            background: linear-gradient(145deg, #fff8e1, #ffecb3);
+            padding: 18px;
+            border-radius: 8px;
+            border: 2px solid #ffc107;
+            margin-top: 25px;
+        }
+
+        .filter-checkboxes {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: white;
+        }
+
+        .filter-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px;
+            border-radius: 4px;
+            transition: background 0.2s ease;
+        }
+
+        .filter-checkbox:hover {
+            background: #f0f8ff;
+        }
+
+        .filter-checkbox input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+            transform: scale(1.1);
+        }
+
+        .filter-checkbox label {
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .stats-info {
+            background: linear-gradient(145deg, #e8f4fd, #d1ecf1);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 5px solid #17a2b8;
+            font-weight: 500;
+        }
+
+        .sort-indicator {
+            font-size: 10px;
+            margin-left: 5px;
+            color: #666;
+        }
+
+        .export-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: linear-gradient(145deg, #f8f9fa, #e9ecef);
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+
+        .quick-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(145deg, #ffffff, #f8f9fa);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #495057;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .difference-highlight {
+            background: linear-gradient(145deg, #fff3cd, #ffeaa7) !important;
+            border-left: 3px solid #ffc107 !important;
+            font-weight: 600;
+        }
+
+        .match-highlight {
+            background: linear-gradient(145deg, #d4edda, #c3e6cb) !important;
+            border-left: 3px solid #28a745 !important;
+        }
+
+        .no-match-row {
+            background-color: #f8d7da !important;
+            border-left: 3px solid #dc3545 !important;
+            opacity: 0.9;
+        }
+
+        .no-match-row:hover {
+            background-color: #f5c6cb !important;
+            opacity: 1;
+        }
+
+        .loading-indicator {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .loading-indicator.show {
+            display: block;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        .loading-indicator.show {
+            animation: pulse 1.5s infinite;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>VALIDAR AREAS CATASTRALES - 2026</h1>
+        <p class="subtitle">Herramienta de validación de áreas catastrales</p>
+
+        <div class="instructions">
+            <h3>🚀 Características Principales:</h3>
+            <ul>
+                <li><strong>Comparación por Campo Clave:</strong> Elige cualquier columna común para encontrar
+                    coincidencias.</li>
+                <li><strong>Ordenamiento Intuitivo:</strong> Haz clic en el encabezado de cualquier columna para
+                    ordenarla.</li>
+                <li><strong>Filtros de Columnas:</strong> Decide exactamente qué datos quieres ver.</li>
+                <li><strong>Resaltado Inteligente:</strong> Las diferencias, coincidencias y filas únicas se marcan
+                    automáticamente.</li>
+                <li><strong>Exportación Flexible:</strong> Descarga los resultados que ves en pantalla.</li>
+                <li><strong>Búsqueda Rápida:</strong> Encuentra valores específicos al instante.</li>
+            </ul>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="upload">📁 Cargar Archivos</div>
+            <div class="tab" data-tab="search">🔍 Buscar y Comparar</div>
+        </div>
+
+        <div class="tab-content active" id="upload-tab">
+            <div class="upload-section">
+                <div class="file-group">
+                    <h3>📊 CSV de Base Grafica <span id="grafico-status"
+                            class="status-indicator status-not-loaded"></span>
+                    </h3>
+                    <label for="graficoFile">Seleccionar archivo CSV de Gráficos:</label>
+                    <input type="file" id="graficoFile" accept=".csv">
+                    <button id="loadGraficoButton">Cargar Gráficos</button>
+                    <div id="graficoMessage" class="message"></div>
+                </div>
+
+                <div class="file-group">
+                    <h3>🏗️ CSV de Fichas Catastrales <span id="construccion-status"
+                            class="status-indicator status-not-loaded"></span></h3>
+                    <label for="construccionFile">Seleccionar archivo CSV de Fichas Catastrales:</label>
+                    <input type="file" id="construccionFile" accept=".csv">
+                    <button id="loadConstruccionButton">Cargar Fichas Catastrales</button>
+                    <div id="construccionMessage" class="message"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="search-tab">
+            <div class="controls-section">
+                <div class="control-group">
+                    <h4>🔍 Búsqueda y Comparación</h4>
+                    <label for="groupByField"><strong>Campo Clave para Comparación:</strong></label>
+                    <select id="groupByField">
+                        <option value="id_lote">id_lote (por defecto)</option>
+                    </select>
+
+                    <label for="searchInput">Buscar valor en el campo clave:</label>
+                    <input type="text" id="searchInput" placeholder="Ingrese valor a buscar...">
+
+                    <div class="group-controls">
+                        <button id="searchButton">🔍 Buscar</button>
+                        <button id="clearButton" class="clear-btn">🗑️ Limpiar</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="filter-controls">
+                <h4>🎛️ Filtrar Columnas a Mostrar</h4>
+                <div class="filter-checkboxes" id="filterCheckboxes">
+                    <!-- Se generarán dinámicamente -->
+                </div>
+                <div style="margin-top: 15px;">
+                    <button id="selectAllColumns" class="filter-btn">✅ Todas</button>
+                    <button id="deselectAllColumns" class="filter-btn">❌ Ninguna</button>
+                    <button id="selectEssential" class="filter-btn">⭐ Esenciales</button>
+                    <button id="applyFilters" class="filter-btn">🔄 Aplicar</button>
+                </div>
+            </div>
+
+            <div id="loadingIndicator" class="loading-indicator">
+                <div>🔄 Procesando datos...</div>
+            </div>
+
+
+
+            <div id="quickStats" class="quick-stats" style="display: none;">
+                <div class="stat-card">
+                    <div class="stat-value" id="graficoCount">0</div>
+                    <div class="stat-label">Gráficos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="construccionCount">0</div>
+                    <div class="stat-label">Construcciones</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="matchCount">0</div>
+                    <div class="stat-label">Coincidencias</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="avgArea">0</div>
+                    <div class="stat-label">Área Promedio</div>
+                </div>
+            </div>
+
+            <div class="results-container">
+                <div class="table-section">
+                    <div class="table-title grafico">📊 Resultados de Gráficos</div>
+                    <div class="table-controls">
+                        <span>Registros: <strong id="graficoResultCount">0</strong></span>
+                        <div style="margin-left: 20px; display: flex; align-items: center; gap: 15px;">
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                <input type="checkbox" id="groupGraficoCheckbox"
+                                    style="width: auto; margin: 0; cursor: pointer;">
+                                <span style="font-weight: 500;">Habilitar Agrupación</span>
+                            </label>
+
+                            <div id="graficoKeySelectorContainer" style="display: none; align-items: center; gap: 5px;">
+                                <span style="font-size: 13px; font-weight: 500;">Agrupar por:</span>
+                                <select id="graficoKeySelector"
+                                    style="padding: 4px; border-radius: 4px; border: 1px solid #ccc; font-size: 12px; max-width: 150px;">
+                                    <!-- Options populated dynamically -->
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Column-specific grouping controls for Graphics -->
+                    <div id="groupingColumnsControlGrafico"
+                        style="display: none; margin-top: 15px; padding: 15px; background: linear-gradient(145deg, #e8f5e9, #c8e6c9); border-radius: 8px; border-left: 4px solid #4CAF50;">
+                        <h4 style="margin: 0 0 10px 0; color: #2e7d32; font-size: 14px;">⚙️ Configurar Agrupación de
+                            Columnas</h4>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;"
+                            id="columnGroupingCheckboxesGrafico">
+                            <!-- Checkboxes will be generated dynamically -->
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table id="graficoTable">
+                            <thead id="graficoHead"></thead>
+                            <tbody id="graficoBody"></tbody>
+                            <tfoot id="graficoFoot" style="display: none;"></tfoot>
+                        </table>
+                        <div id="graficoNoResults" class="no-results">No hay resultados para mostrar</div>
+                    </div>
+                </div>
+
+                <div class="table-section">
+                    <div class="table-title construccion">🏗️ Resultados de Fichas</div>
+                    <div class="table-controls">
+                        <span>Registros: <strong id="construccionResultCount">0</strong></span>
+                        <div style="margin-left: 20px; display: flex; align-items: center; gap: 15px;">
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                <input type="checkbox" id="groupConstruccionCheckbox"
+                                    style="width: auto; margin: 0; cursor: pointer;">
+                                <span style="font-weight: 500;">Habilitar Agrupación</span>
+                            </label>
+
+                            <div id="construccionKeySelectorContainer"
+                                style="display: none; align-items: center; gap: 5px;">
+                                <span style="font-size: 13px; font-weight: 500;">Agrupar por:</span>
+                                <select id="construccionKeySelector"
+                                    style="padding: 4px; border-radius: 4px; border: 1px solid #ccc; font-size: 12px; max-width: 150px;">
+                                    <!-- Options populated dynamically -->
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Column-specific grouping controls -->
+                    <div id="groupingColumnsControl"
+                        style="display: none; margin-top: 15px; padding: 15px; background: linear-gradient(145deg, #e3f2fd, #bbdefb); border-radius: 8px; border-left: 4px solid #2196F3;">
+                        <h4 style="margin: 0 0 10px 0; color: #1565C0; font-size: 14px;">⚙️ Configurar Agrupación de
+                            Columnas</h4>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;"
+                            id="columnGroupingCheckboxes">
+                            <!-- Checkboxes will be generated dynamically -->
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table id="construccionTable">
+                            <thead id="construccionHead"></thead>
+                            <tbody id="construccionBody"></tbody>
+                            <tfoot id="construccionFoot" style="display: none;"></tfoot>
+                        </table>
+                        <div id="construccionNoResults" class="no-results">No hay resultados para mostrar</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="export-section">
+                <h4>📥 Exportar Resultados a Excel</h4>
+                <button id="exportGrafico" class="export-btn">📊 Exportar Gráficos (Excel)</button>
+                <button id="exportConstruccion" class="export-btn">🏗️ Exportar Fichas (Excel)</button>
+                <button id="exportBoth" class="export-btn">📋 Exportar Ambos (Excel)</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Variables globales
+        let graficoData = [];
+        let construccionData = [];
+        let graficoHeaders = [];
+        let construccionHeaders = [];
+        let allHeaders = new Set();
+        let visibleColumns = new Set();
+        let currentFilteredGrafico = [];
+        let currentFilteredConstruccion = [];
+        let currentGroupField = 'id_lote';
+        let currentSortConfig = {
+            grafico: { field: '', direction: 'none' },
+            construccion: { field: '', direction: 'none' }
+        };
+        let groupConstruccionEnabled = false;
+        let columnGroupingSettings = {}; // { columnName: { isGroup: boolean, isSum: boolean } }
+        let groupConstruccionKey = ''; // Column name to group by
+
+        let groupGraficoEnabled = false;
+        let columnGroupingSettingsGrafico = {}; // { columnName: { isGroup: boolean, isSum: boolean } }
+        let groupGraficoKey = ''; // Column name to group by
+
+        // Elementos del DOM - Archivos
+        const graficoFileInput = document.getElementById('graficoFile');
+        const construccionFileInput = document.getElementById('construccionFile');
+        const loadGraficoButton = document.getElementById('loadGraficoButton');
+        const loadConstruccionButton = document.getElementById('loadConstruccionButton');
+        const graficoMessage = document.getElementById('graficoMessage');
+        const construccionMessage = document.getElementById('construccionMessage');
+        const graficoStatus = document.getElementById('grafico-status');
+        const construccionStatus = document.getElementById('construccion-status');
+
+        // Elementos del DOM - Controles
+        const groupByField = document.getElementById('groupByField');
+        const searchInput = document.getElementById('searchInput');
+        const searchButton = document.getElementById('searchButton');
+        const clearButton = document.getElementById('clearButton');
+
+        // Elementos del DOM - Resultados
+        const graficoBody = document.getElementById('graficoBody');
+        const construccionBody = document.getElementById('construccionBody');
+        const graficoHead = document.getElementById('graficoHead');
+        const construccionHead = document.getElementById('construccionHead');
+        const graficoNoResults = document.getElementById('graficoNoResults');
+        const construccionNoResults = document.getElementById('construccionNoResults');
+        const graficoResultCount = document.getElementById('graficoResultCount');
+        const construccionResultCount = document.getElementById('construccionResultCount');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+
+        // Elementos del DOM - Filtros y estadísticas
+        const filterCheckboxes = document.getElementById('filterCheckboxes');
+        const selectAllColumns = document.getElementById('selectAllColumns');
+        const deselectAllColumns = document.getElementById('deselectAllColumns');
+        const selectEssential = document.getElementById('selectEssential');
+        const applyFilters = document.getElementById('applyFilters');
+        const quickStats = document.getElementById('quickStats');
+        const graficoCount = document.getElementById('graficoCount');
+        const construccionCount = document.getElementById('construccionCount');
+        const matchCount = document.getElementById('matchCount');
+        const avgArea = document.getElementById('avgArea');
+
+        // Elementos del DOM - Exportación
+        const exportGrafico = document.getElementById('exportGrafico');
+        const exportConstruccion = document.getElementById('exportConstruccion');
+        const exportBoth = document.getElementById('exportBoth');
+
+        // Elementos del DOM - Pestañas
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function () {
+            initializeEventListeners();
+            resetInterface();
+        });
+
+        function initializeEventListeners() {
+            // Carga de archivos
+            loadGraficoButton.addEventListener('click', () => loadCSVFile('grafico'));
+            loadConstruccionButton.addEventListener('click', () => loadCSVFile('construccion'));
+
+            // Búsqueda y limpieza
+            searchButton.addEventListener('click', performSearch);
+            clearButton.addEventListener('click', clearAllResults);
+
+            // Filtros
+            selectAllColumns.addEventListener('click', selectAllColumnFilters);
+            deselectAllColumns.addEventListener('click', deselectAllColumnFilters);
+            selectEssential.addEventListener('click', selectEssentialColumns);
+            applyFilters.addEventListener('click', applyColumnFilters);
+
+            // Exportación
+            exportGrafico.addEventListener('click', () => exportToCSV('grafico'));
+            exportConstruccion.addEventListener('click', () => exportToCSV('construccion'));
+            exportBoth.addEventListener('click', () => exportToCSV('both'));
+
+            // Eventos de teclado
+            searchInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') performSearch(); });
+
+            // Pestañas
+            tabs.forEach(tab => tab.addEventListener('click', () => switchTab(tab.dataset.tab)));
+
+            // Agrupación de construcciones
+            const groupConstruccionCheckbox = document.getElementById('groupConstruccionCheckbox');
+            groupConstruccionCheckbox.addEventListener('change', handleGroupingChange);
+
+            // Agrupación de gráficos
+            const groupGraficoCheckbox = document.getElementById('groupGraficoCheckbox');
+            groupGraficoCheckbox.addEventListener('change', handleGroupingChangeGrafico);
+
+            // Selectores de clave de agrupación
+            document.getElementById('construccionKeySelector').addEventListener('change', (e) => {
+                groupConstruccionKey = e.target.value;
+                displayResults();
+            });
+            document.getElementById('graficoKeySelector').addEventListener('change', (e) => {
+                groupGraficoKey = e.target.value;
+                displayResults();
+            });
+        }
+
+        function loadCSVFile(fileType) {
+            const fileInput = fileType === 'grafico' ? graficoFileInput : construccionFileInput;
+            const messageElement = fileType === 'grafico' ? graficoMessage : construccionMessage;
+            const statusIndicator = fileType === 'grafico' ? graficoStatus : construccionStatus;
+
+            const file = fileInput.files[0];
+            if (!file) {
+                showMessage(messageElement, 'Por favor seleccione un archivo CSV', 'error');
+                return;
+            }
+            showLoading(true);
+
+            Papa.parse(file, {
+                header: true,
+                dynamicTyping: true,
+                skipEmptyLines: true,
+                complete: function (results) {
+                    showLoading(false);
+                    if (results.errors.length > 0) {
+                        showMessage(messageElement, 'Error al procesar CSV: ' + results.errors[0].message, 'error');
+                        return;
+                    }
+
+                    const headers = Object.keys(results.data[0] || {});
+
+                    // Preprocesar datos
+                    results.data.forEach(row => {
+                        headers.forEach(header => {
+                            if (header.toLowerCase().includes('area') && row[header] !== undefined && row[header] !== null) {
+                                const cleanedValue = String(row[header]).replace(',', '.').trim();
+                                row[header] = isNaN(parseFloat(cleanedValue)) ? 0 : parseFloat(cleanedValue);
+                            }
+                        });
+                    });
+
+                    if (fileType === 'grafico') {
+                        graficoData = results.data;
+                        graficoHeaders = headers;
+                    } else {
+                        construccionData = results.data;
+                        construccionHeaders = headers;
+                    }
+
+                    headers.forEach(header => allHeaders.add(header));
+                    updateFieldSelectors();
+                    generateColumnFilters();
+
+                    showMessage(messageElement, `✅ CSV de ${fileType} cargado: ${results.data.length} registros`, 'success');
+                    statusIndicator.className = 'status-indicator status-loaded';
+
+                    if (graficoData.length > 0 && construccionData.length > 0) {
+                        switchTab('search');
+                    }
+                }
+            });
+        }
+
+        function showLoading(show) {
+            loadingIndicator.style.display = show ? 'block' : 'none';
+        }
+
+        function updateFieldSelectors() {
+            updateSelector(groupByField, Array.from(allHeaders));
+        }
+
+        function updateSelector(selector, options) {
+            const currentValue = selector.value;
+            selector.innerHTML = ''; // Limpiar opciones existentes
+            options.sort().forEach(option => {
+                const optionElement = document.createElement('option');
+                optionElement.value = option;
+                optionElement.textContent = option;
+                selector.appendChild(optionElement);
+            });
+            // Restaurar valor o seleccionar 'id_lote' si existe
+            if (options.includes(currentValue)) {
+                selector.value = currentValue;
+            } else if (options.includes('id_lote')) {
+                selector.value = 'id_lote';
+            }
+        }
+
+        function generateColumnFilters() {
+            filterCheckboxes.innerHTML = '';
+            visibleColumns.clear();
+
+            Array.from(allHeaders).sort().forEach(header => {
+                const checkboxDiv = document.createElement('div');
+                checkboxDiv.className = 'filter-checkbox';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = `filter_${header}`;
+                checkbox.value = header;
+
+                if (isEssentialColumn(header)) {
+                    checkbox.checked = true;
+                    visibleColumns.add(header);
+                }
+
+                const label = document.createElement('label');
+                label.htmlFor = `filter_${header}`;
+                label.textContent = header;
+
+                checkboxDiv.appendChild(checkbox);
+                checkboxDiv.appendChild(label);
+                filterCheckboxes.appendChild(checkboxDiv);
+            });
+        }
+
+        function isEssentialColumn(header) {
+            const essential = ['id_lote', 'nume_ficha', 'nume_piso', 'layer'];
+            const hasArea = header.toLowerCase().includes('area');
+            return essential.some(e => header.toLowerCase().includes(e)) || hasArea;
+        }
+
+        function selectAllColumnFilters() {
+            filterCheckboxes.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = true);
+        }
+
+        function deselectAllColumnFilters() {
+            filterCheckboxes.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+        }
+
+        function selectEssentialColumns() {
+            filterCheckboxes.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                cb.checked = isEssentialColumn(cb.value);
+            });
+        }
+
+        function applyColumnFilters() {
+            visibleColumns.clear();
+            filterCheckboxes.querySelectorAll('input[type="checkbox"]:checked').forEach(cb => visibleColumns.add(cb.value));
+            if (visibleColumns.size === 0) {
+                alert('⚠️ Seleccione al menos una columna');
+                return;
+            }
+            if (currentFilteredGrafico.length > 0 || currentFilteredConstruccion.length > 0) {
+                displayResults();
+            }
+        }
+
+        function performSearch() {
+            if (graficoData.length === 0 && construccionData.length === 0) {
+                alert('⚠️ Cargue al menos un archivo CSV primero');
+                return;
+            }
+
+            showLoading(true);
+            const searchTerm = searchInput.value.trim().toLowerCase();
+            currentGroupField = groupByField.value;
+
+            if (!searchTerm && !currentGroupField) {
+                alert('⚠️ Ingrese un término de búsqueda o seleccione un campo de comparación');
+                showLoading(false);
+                return;
+            }
+
+            setTimeout(() => {
+                let baseGrafico = graficoData;
+                let baseConstruccion = construccionData;
+
+                // Filtrar por término de búsqueda
+                if (searchTerm) {
+                    currentFilteredGrafico = baseGrafico.filter(row => String(row[currentGroupField] || '').toLowerCase().includes(searchTerm));
+                    currentFilteredConstruccion = baseConstruccion.filter(row => String(row[currentGroupField] || '').toLowerCase().includes(searchTerm));
+                } else {
+                    currentFilteredGrafico = [...baseGrafico];
+                    currentFilteredConstruccion = [...baseConstruccion];
+                }
+
+                applyCurrentSorting();
+                displayResults();
+                updateStatistics();
+                quickStats.style.display = 'grid';
+                showLoading(false);
+            }, 100);
+        }
+
+        function applyCurrentSorting() {
+            if (currentSortConfig.grafico.field) {
+                currentFilteredGrafico = sortData(currentFilteredGrafico, currentSortConfig.grafico.field, currentSortConfig.grafico.direction);
+            }
+            if (currentSortConfig.construccion.field) {
+                currentFilteredConstruccion = sortData(currentFilteredConstruccion, currentSortConfig.construccion.field, currentSortConfig.construccion.direction);
+            }
+        }
+
+        function sortTable(tableType, direction, field) {
+            if (!field) return;
+            showLoading(true);
+
+            setTimeout(() => {
+                currentSortConfig[tableType] = { field, direction };
+                applyCurrentSorting();
+                displayResults();
+                showLoading(false);
+            }, 50);
+        }
+
+        function sortData(data, field, direction) {
+            return [...data].sort((a, b) => {
+                let valA = a[field] ?? '';
+                let valB = b[field] ?? '';
+
+                const numA = parseFloat(valA);
+                const numB = parseFloat(valB);
+                if (!isNaN(numA) && !isNaN(numB)) {
+                    valA = numA;
+                    valB = numB;
+                } else {
+                    valA = String(valA).toLowerCase();
+                    valB = String(valB).toLowerCase();
+                }
+
+                if (valA < valB) return direction === 'asc' ? -1 : 1;
+                if (valA > valB) return direction === 'asc' ? 1 : -1;
+                return 0;
+            });
+        }
+
+        function displayResults() {
+            // Apply grouping to grafico data before display
+            const displayDataGrafico = groupGraficoData(currentFilteredGrafico);
+            displayTableResults(displayDataGrafico, graficoBody, graficoHead, graficoNoResults, graficoHeaders, 'grafico');
+
+            // Apply grouping to construccion data before display
+            const displayDataConstruccion = groupConstruccionData(currentFilteredConstruccion);
+            displayTableResults(displayDataConstruccion, construccionBody, construccionHead, construccionNoResults, construccionHeaders, 'construccion');
+
+            graficoResultCount.textContent = displayDataGrafico.length;
+            construccionResultCount.textContent = displayDataConstruccion.length;
+
+            // Calculate and display totals
+            calculateAndDisplayTotals(displayDataGrafico, graficoHeaders, 'grafico');
+            calculateAndDisplayTotals(displayDataConstruccion, construccionHeaders, 'construccion');
+        }
+
+        function calculateAndDisplayTotals(data, headers, type) {
+            const footer = document.getElementById(type + 'Foot');
+            const visibleHeaders = Array.from(visibleColumns).filter(h => headers.includes(h));
+            const settings = type === 'grafico' ? columnGroupingSettingsGrafico : columnGroupingSettings;
+
+            if (data.length === 0) {
+                footer.style.display = 'none';
+                return;
+            }
+
+            footer.style.display = 'table-footer-group';
+            footer.innerHTML = '';
+
+            const row = document.createElement('tr');
+            row.className = 'totals-row'; // Use the new class
+
+            // Identify numeric columns to sum based on settings
+            const totals = {};
+            visibleHeaders.forEach(header => {
+                const setting = settings[header];
+                // Sum only if explicitly set to 'isSum'
+                const shouldSum = setting && setting.isSum;
+
+                if (shouldSum) {
+                    totals[header] = data.reduce((sum, item) => {
+                        const val = parseFloat(item[header]);
+                        return sum + (isNaN(val) ? 0 : val);
+                    }, 0);
+                }
+            });
+
+            visibleHeaders.forEach((header, index) => {
+                const cell = document.createElement('td');
+                if (totals[header] !== undefined) {
+                    // It's a summed column
+                    cell.textContent = totals[header].toFixed(2);
+                    cell.classList.add('sum-cell');
+                } else {
+                    cell.textContent = ''; // Clean empty cell for non-summed columns
+                }
+                row.appendChild(cell);
+            });
+
+            footer.appendChild(row);
+        }
+
+        function displayTableResults(data, bodyEl, headEl, noResultsEl, allHeaders, tableType) {
+            bodyEl.innerHTML = '';
+            generateFilteredHeader(headEl, allHeaders, tableType);
+
+            if (data.length === 0) {
+                noResultsEl.textContent = 'No se encontraron resultados';
+                noResultsEl.style.display = 'block';
+                return;
+            }
+            noResultsEl.style.display = 'none';
+
+            const visibleHeadersArray = Array.from(visibleColumns).filter(h => allHeaders.includes(h));
+            const otherData = tableType === 'grafico' ? currentFilteredConstruccion : currentFilteredGrafico;
+            const otherDataMap = new Map(otherData.map(row => [String(row[currentGroupField]), row]));
+
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                const rowId = String(row[currentGroupField]);
+                const hasMatch = otherDataMap.has(rowId);
+
+                if (!hasMatch) {
+                    tr.classList.add('no-match-row');
+                } else {
+                    tr.classList.add('match-highlight');
+                }
+
+                visibleHeadersArray.forEach(header => {
+                    const td = document.createElement('td');
+                    let cellValue = row[header] ?? '';
+                    if (typeof cellValue === 'number' && header.toLowerCase().includes('area')) {
+                        cellValue = cellValue.toFixed(2);
+                    }
+                    td.textContent = cellValue;
+
+                    if (header === currentGroupField && searchInput.value && String(cellValue).toLowerCase().includes(searchInput.value.toLowerCase())) {
+                        td.classList.add('highlight');
+                    }
+
+                    if (hasMatch) {
+                        if (highlightCellDifferences(row, otherDataMap.get(rowId), header)) {
+                            td.classList.add('difference-highlight');
+                        }
+                    }
+                    tr.appendChild(td);
+                });
+                bodyEl.appendChild(tr);
+            });
+        }
+
+        function highlightCellDifferences(row1, row2, header) {
+            const val1 = row1[header];
+            const val2 = row2[header];
+            if (header.toLowerCase().includes('area')) {
+                return Math.abs((parseFloat(val1) || 0) - (parseFloat(val2) || 0)) > 0.01;
+            }
+            return String(val1 ?? '').trim() !== String(val2 ?? '').trim();
+        }
+
+        function handleGroupingChange() {
+            groupConstruccionEnabled = document.getElementById('groupConstruccionCheckbox').checked;
+            const controlsDiv = document.getElementById('groupingColumnsControl');
+            const keySelectorContainer = document.getElementById('construccionKeySelectorContainer');
+
+            if (groupConstruccionEnabled) {
+                // Show column controls and generate checkboxes
+                generateColumnGroupingControls();
+                controlsDiv.style.display = 'block';
+
+                // Show and populate key selector
+                keySelectorContainer.style.display = 'flex';
+                if (!groupConstruccionKey) groupConstruccionKey = currentGroupField;
+                populateKeySelector(document.getElementById('construccionKeySelector'), construccionHeaders, groupConstruccionKey);
+            } else {
+                // Hide column controls
+                controlsDiv.style.display = 'none';
+                keySelectorContainer.style.display = 'none';
+            }
+
+            if (currentFilteredConstruccion.length > 0) {
+                displayResults();
+            }
+        }
+
+        function populateKeySelector(selector, headers, currentKey) {
+            selector.innerHTML = '';
+            headers.forEach(h => {
+                const opt = document.createElement('option');
+                opt.value = h;
+                opt.textContent = h;
+                if (h === currentKey) opt.selected = true;
+                selector.appendChild(opt);
+            });
+        }
+
+        function generateColumnGroupingControls() {
+            const container = document.getElementById('columnGroupingCheckboxes');
+            container.innerHTML = '';
+
+            // Initialize defaults if empty
+            if (Object.keys(columnGroupingSettings).length === 0) {
+                construccionHeaders.forEach(header => {
+                    const lower = header.toLowerCase();
+                    const isNum = lower.includes('area') || lower.includes('valor') || lower.includes('precio');
+                    columnGroupingSettings[header] = { isGroup: false, isSum: isNum };
+                });
+            }
+
+            container.style.display = 'block';
+
+            const createSection = (titleText, property, bgColor, textColor, borderColor) => {
+                const title = document.createElement('div');
+                title.textContent = titleText;
+                title.style.cssText = 'font-size: 13px; margin: 15px 0 8px 0; color: #555; font-weight: 600;';
+                container.appendChild(title);
+
+                const pillsContainer = document.createElement('div');
+                pillsContainer.style.cssText = 'display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;';
+
+                construccionHeaders.forEach(header => {
+                    if (header === groupConstruccionKey) return;
+
+                    const label = document.createElement('label');
+                    label.style.cssText = `
+                        display: flex; align-items: center; gap: 5px; 
+                        padding: 4px 10px; 
+                        background: #f5f5f5; 
+                        border: 1px solid #ddd; 
+                        border-radius: 15px; 
+                        cursor: pointer;
+                        font-size: 11px;
+                        transition: all 0.2s;
+                    `;
+
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = columnGroupingSettings[header] ? columnGroupingSettings[header][property] : false;
+
+                    const updateStyle = () => {
+                        if (checkbox.checked) {
+                            label.style.background = bgColor;
+                            label.style.borderColor = borderColor;
+                            label.style.color = textColor;
+                        } else {
+                            label.style.background = '#f5f5f5';
+                            label.style.borderColor = '#ddd';
+                            label.style.color = '#333';
+                        }
+                    };
+                    updateStyle();
+
+                    checkbox.onchange = () => {
+                        if (!columnGroupingSettings[header]) columnGroupingSettings[header] = { isGroup: false, isSum: false };
+                        columnGroupingSettings[header][property] = checkbox.checked;
+                        updateStyle();
+                        displayResults();
+                    };
+
+                    label.appendChild(checkbox);
+                    label.appendChild(document.createTextNode(header));
+                    pillsContainer.appendChild(label);
+                });
+                container.appendChild(pillsContainer);
+            };
+
+            createSection('➕ Selecciona las columnas que deseas SUMAR:', 'isSum', '#e8f5e9', '#2e7d32', '#4CAF50');
+        }
+
+        function groupConstruccionData(data) {
+            if (!groupConstruccionEnabled || data.length === 0) {
+                return data;
+            }
+
+            // Grouping key field (User choice > Comparison field > Default)
+            const cadastralField = groupConstruccionKey || currentGroupField || construccionHeaders[0];
+
+            const grouped = new Map();
+
+            data.forEach(row => {
+                const key = String(row[cadastralField] || '');
+
+                if (!grouped.has(key)) {
+                    grouped.set(key, { ...row });
+                } else {
+                    const existingRow = grouped.get(key);
+
+                    construccionHeaders.forEach(header => {
+                        if (header === cadastralField) return;
+
+                        const setting = columnGroupingSettings[header] || {};
+                        const isSum = setting.isSum;
+
+                        if (isSum) {
+                            // Sum
+                            const val1 = parseFloat(existingRow[header]) || 0;
+                            const val2 = parseFloat(row[header]) || 0;
+                            existingRow[header] = val1 + val2;
+                        } else {
+                            // Concat everything else
+                            const currentVal = String(existingRow[header] || '');
+                            const newVal = String(row[header] || '');
+                            if (newVal && currentVal !== newVal && !currentVal.split(', ').includes(newVal)) {
+                                existingRow[header] = currentVal ? currentVal + ', ' + newVal : newVal;
+                            }
+                        }
+                    });
+                }
+            });
+
+            return Array.from(grouped.values());
+        }
+
+        // Graphics grouping functions
+        function handleGroupingChangeGrafico() {
+            groupGraficoEnabled = document.getElementById('groupGraficoCheckbox').checked;
+            const controlsDiv = document.getElementById('groupingColumnsControlGrafico');
+            const keySelectorContainer = document.getElementById('graficoKeySelectorContainer');
+
+            if (groupGraficoEnabled) {
+                // Show column controls and generate checkboxes
+                generateColumnGroupingControlsGrafico();
+                controlsDiv.style.display = 'block';
+
+                // Show and populate key selector
+                keySelectorContainer.style.display = 'flex';
+                if (!groupGraficoKey) groupGraficoKey = currentGroupField;
+                populateKeySelector(document.getElementById('graficoKeySelector'), graficoHeaders, groupGraficoKey);
+            } else {
+                // Hide column controls
+                controlsDiv.style.display = 'none';
+                keySelectorContainer.style.display = 'none';
+            }
+
+            if (currentFilteredGrafico.length > 0) {
+                displayResults();
+            }
+        }
+
+        function generateColumnGroupingControlsGrafico() {
+            const container = document.getElementById('columnGroupingCheckboxesGrafico');
+            container.innerHTML = '';
+
+            // Initialize defaults if empty
+            if (Object.keys(columnGroupingSettingsGrafico).length === 0) {
+                graficoHeaders.forEach(header => {
+                    const lower = header.toLowerCase();
+                    const isNum = lower.includes('area') || lower.includes('valor') || lower.includes('precio');
+                    columnGroupingSettingsGrafico[header] = { isGroup: false, isSum: isNum };
+                });
+            }
+
+            container.style.display = 'block';
+
+            const createSection = (titleText, property, bgColor, textColor, borderColor) => {
+                const title = document.createElement('div');
+                title.textContent = titleText;
+                title.style.cssText = 'font-size: 13px; margin: 15px 0 8px 0; color: #555; font-weight: 600;';
+                container.appendChild(title);
+
+                const pillsContainer = document.createElement('div');
+                pillsContainer.style.cssText = 'display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;';
+
+                graficoHeaders.forEach(header => {
+                    if (header === groupGraficoKey) return;
+
+                    const label = document.createElement('label');
+                    label.style.cssText = `
+                        display: flex; align-items: center; gap: 5px; 
+                        padding: 4px 10px; 
+                        background: #f5f5f5; 
+                        border: 1px solid #ddd; 
+                        border-radius: 15px; 
+                        cursor: pointer;
+                        font-size: 11px;
+                        transition: all 0.2s;
+                    `;
+
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    const currentVal = columnGroupingSettingsGrafico[header] ? columnGroupingSettingsGrafico[header][property] : false;
+                    checkbox.checked = currentVal;
+
+                    const updateStyle = () => {
+                        if (checkbox.checked) {
+                            label.style.background = bgColor;
+                            label.style.borderColor = borderColor;
+                            label.style.color = textColor;
+                        } else {
+                            label.style.background = '#f5f5f5';
+                            label.style.borderColor = '#ddd';
+                            label.style.color = '#333';
+                        }
+                    };
+                    updateStyle();
+
+                    checkbox.onchange = () => {
+                        if (!columnGroupingSettingsGrafico[header]) columnGroupingSettingsGrafico[header] = { isGroup: false, isSum: false };
+                        columnGroupingSettingsGrafico[header][property] = checkbox.checked;
+                        updateStyle();
+                        displayResults();
+                    };
+
+                    label.appendChild(checkbox);
+                    label.appendChild(document.createTextNode(header));
+                    pillsContainer.appendChild(label);
+                });
+                container.appendChild(pillsContainer);
+            };
+
+            createSection('➕ Selecciona las columnas que deseas SUMAR:', 'isSum', '#e8f5e9', '#2e7d32', '#4CAF50');
+        }
+
+        function groupGraficoData(data) {
+            if (!groupGraficoEnabled || data.length === 0) {
+                return data;
+            }
+
+            // Grouping key field (User choice > Comparison field > Default)
+            const cadastralField = groupGraficoKey || currentGroupField || graficoHeaders[0];
+
+            const grouped = new Map();
+
+            data.forEach(row => {
+                const key = String(row[cadastralField] || '');
+
+                if (!grouped.has(key)) {
+                    grouped.set(key, { ...row });
+                } else {
+                    const existingRow = grouped.get(key);
+
+                    graficoHeaders.forEach(header => {
+                        if (header === cadastralField) return;
+
+                        const setting = columnGroupingSettingsGrafico[header] || {};
+                        const isSum = setting.isSum;
+
+                        if (isSum) {
+                            const val1 = parseFloat(existingRow[header]) || 0;
+                            const val2 = parseFloat(row[header]) || 0;
+                            existingRow[header] = val1 + val2;
+                        } else {
+                            const currentVal = String(existingRow[header] || '');
+                            const newVal = String(row[header] || '');
+                            if (newVal && currentVal !== newVal && !currentVal.split(', ').includes(newVal)) {
+                                existingRow[header] = currentVal ? currentVal + ', ' + newVal : newVal;
+                            }
+                        }
+                    });
+                }
+            });
+
+            return Array.from(grouped.values());
+        }
+
+        function generateFilteredHeader(headEl, allHeaders, tableType) {
+            headEl.innerHTML = '';
+            const headerRow = document.createElement('tr');
+            const visibleHeadersArray = Array.from(visibleColumns).filter(h => allHeaders.includes(h));
+
+            visibleHeadersArray.forEach(header => {
+                const th = document.createElement('th');
+                th.textContent = header;
+                const sortConfig = currentSortConfig[tableType];
+
+                if (sortConfig.field === header) {
+                    const indicator = document.createElement('span');
+                    indicator.className = 'sort-indicator';
+                    indicator.textContent = sortConfig.direction === 'asc' ? ' ▲' : ' ▼';
+                    th.appendChild(indicator);
+                }
+
+                th.addEventListener('click', () => {
+                    const currentDir = currentSortConfig[tableType];
+                    const newDirection = (currentDir.field === header && currentDir.direction === 'asc') ? 'desc' : 'asc';
+                    sortTable(tableType, newDirection, header);
+                });
+                headerRow.appendChild(th);
+            });
+            headEl.appendChild(headerRow);
+        }
+
+        function updateStatistics() {
+            graficoCount.textContent = currentFilteredGrafico.length;
+            construccionCount.textContent = currentFilteredConstruccion.length;
+
+            const graficoIds = new Set(currentFilteredGrafico.map(row => String(row[currentGroupField])));
+            const construccionIds = new Set(currentFilteredConstruccion.map(row => String(row[currentGroupField])));
+            const matches = [...graficoIds].filter(id => construccionIds.has(id));
+            matchCount.textContent = matches.length;
+
+            let totalArea = 0, areaCount = 0;
+            [...currentFilteredGrafico, ...currentFilteredConstruccion].forEach(row => {
+                const area = row.area_grafica || row.area_verificada || row.area || 0;
+                if (area > 0) {
+                    totalArea += area;
+                    areaCount++;
+                }
+            });
+            avgArea.textContent = areaCount > 0 ? (totalArea / areaCount).toFixed(2) : '0';
+        }
+
+        function exportToCSV(type) {
+            // Use filtered data if available, otherwise use original loaded data
+            const displayDataGrafico = currentFilteredGrafico.length > 0
+                ? groupGraficoData(currentFilteredGrafico)
+                : groupGraficoData(graficoData);
+            const displayDataConstruccion = currentFilteredConstruccion.length > 0
+                ? groupConstruccionData(currentFilteredConstruccion)
+                : groupConstruccionData(construccionData);
+
+            if (type === 'grafico') {
+                if (displayDataGrafico.length === 0) {
+                    alert('⚠️ No hay datos de gráficos para exportar. Por favor, cargue un archivo CSV primero.');
+                    return;
+                }
+                exportToExcel([displayDataGrafico], ['Gráficos'], 'graficos_filtrados.xlsx');
+            } else if (type === 'construccion') {
+                if (displayDataConstruccion.length === 0) {
+                    alert('⚠️ No hay datos de construcciones para exportar. Por favor, cargue un archivo CSV primero.');
+                    return;
+                }
+                exportToExcel([displayDataConstruccion], ['Construcciones'], 'construcciones_filtradas.xlsx');
+            } else if (type === 'both') {
+                if (displayDataGrafico.length === 0 && displayDataConstruccion.length === 0) {
+                    alert('⚠️ No hay datos para exportar. Por favor, cargue al menos un archivo CSV primero.');
+                    return;
+                }
+                const sheets = [];
+                const sheetNames = [];
+
+                if (displayDataGrafico.length > 0) {
+                    sheets.push(displayDataGrafico);
+                    sheetNames.push('Gráficos');
+                }
+                if (displayDataConstruccion.length > 0) {
+                    sheets.push(displayDataConstruccion);
+                    sheetNames.push('Construcciones');
+                }
+
+                exportToExcel(sheets, sheetNames, 'datos_combinados.xlsx');
+            }
+        }
+
+        function exportToExcel(dataSets, sheetNames, filename) {
+            try {
+                const wb = XLSX.utils.book_new();
+
+                dataSets.forEach((data, index) => {
+                    if (data.length === 0) return;
+
+                    // Determine which columns to export
+                    // If visibleColumns is empty, use all columns from the data
+                    const columnsToExport = visibleColumns.size > 0
+                        ? Array.from(visibleColumns)
+                        : Object.keys(data[0] || {});
+
+                    // Filter data to only include selected columns
+                    const filteredData = data.map(row => {
+                        const filteredRow = {};
+                        columnsToExport.forEach(col => {
+                            if (row.hasOwnProperty(col)) {
+                                filteredRow[col] = row[col];
+                            }
+                        });
+                        return filteredRow;
+                    });
+
+                    // Create worksheet from filtered data
+                    const ws = XLSX.utils.json_to_sheet(filteredData);
+
+                    // Auto-size columns
+                    const colWidths = [];
+                    columnsToExport.forEach((col, i) => {
+                        let maxWidth = col.length;
+                        filteredData.forEach(row => {
+                            const cellValue = String(row[col] || '');
+                            maxWidth = Math.max(maxWidth, cellValue.length);
+                        });
+                        colWidths.push({ wch: Math.min(maxWidth + 2, 50) });
+                    });
+                    ws['!cols'] = colWidths;
+
+                    // Add worksheet to workbook
+                    XLSX.utils.book_append_sheet(wb, ws, sheetNames[index]);
+                });
+
+                // Generate Excel file and trigger download
+                XLSX.writeFile(wb, filename);
+
+                // Show success message
+                setTimeout(() => {
+                    alert('✅ Archivo Excel exportado exitosamente');
+                }, 100);
+            } catch (error) {
+                console.error('Error al exportar:', error);
+                alert('❌ Error al exportar a Excel: ' + error.message);
+            }
+        }
+
+        function clearAllResults() {
+            currentFilteredGrafico = [];
+            currentFilteredConstruccion = [];
+            currentSortConfig = { grafico: { field: '', direction: 'none' }, construccion: { field: '', direction: 'none' } };
+            searchInput.value = '';
+            groupByField.value = 'id_lote';
+            graficoBody.innerHTML = '';
+            construccionBody.innerHTML = '';
+            graficoHead.innerHTML = '';
+            construccionHead.innerHTML = '';
+            resetInterface();
+        }
+
+        function resetInterface() {
+            graficoNoResults.style.display = 'block';
+            construccionNoResults.style.display = 'block';
+            quickStats.style.display = 'none';
+            graficoResultCount.textContent = '0';
+            construccionResultCount.textContent = '0';
+        }
+
+        function switchTab(tabName) {
+            tabs.forEach(t => t.classList.remove('active'));
+            tabContents.forEach(c => c.classList.remove('active'));
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+        }
+
+        function showMessage(element, message, type) {
+            element.textContent = message;
+            element.className = 'message ' + type;
+            setTimeout(() => {
+                element.textContent = '';
+                element.className = 'message';
+            }, 5000);
+        }
+    </script>
+</body>
+
+</html>
